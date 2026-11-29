@@ -1,0 +1,109 @@
+<%- include('partials/head', { title: 'Training' }) %>
+<link rel="stylesheet" href="/css/training.css">
+<%- include('partials/nav', { active: 'training' }) %>
+<main class="container training-page">
+  <div class="page-head">
+    <h1>Training Plans</h1>
+    <p class="muted">Build a session from the drill library. Drag drills into the plan, slot in warm-ups and drinks breaks, and set how long each block runs. Plans save automatically to the shared data folder.</p>
+  </div>
+
+  <section class="panel tp-session">
+    <div class="tp-picker">
+      <label>Session
+        <select id="plan-select"></select>
+      </label>
+      <button type="button" id="save-plan" class="btn primary" title="Plans also save themselves as you edit">Save</button>
+      <button type="button" id="new-plan" class="btn">+ New session</button>
+      <button type="button" id="dup-plan" class="btn">Duplicate</button>
+      <button type="button" id="print-plan" class="btn">Print</button>
+      <button type="button" id="download-plan" class="btn" title="Save the session as a web page that works offline, with moving diagrams">Download</button>
+      <button type="button" id="del-plan" class="btn danger">Delete</button>
+      <span id="save-status" class="muted small"></span>
+    </div>
+    <div class="match-fields">
+      <label>Title <input id="p-title" placeholder="e.g. Tuesday: passing under pressure"></label>
+      <label>Date <input id="p-date" type="date"></label>
+      <label>Start time <input id="p-start" type="time"></label>
+      <label>Team
+        <select id="p-team">
+          <option value="0">All teams</option>
+          <% settings.teams.names.forEach((n, i) => { if (!n) return; %><option value="<%= i + 1 %>"><%= n %></option><% }) %>
+        </select>
+      </label>
+      <label>Session length (min) <input id="p-length" type="number" min="0" max="300" step="5"></label>
+      <label class="full">Goals / theme <textarea id="p-goals" rows="2" placeholder="What should the players get out of tonight?"></textarea></label>
+    </div>
+  </section>
+
+  <div class="tp-grid">
+    <section class="panel tp-library">
+      <div class="pool-head">
+        <h2>Drill library</h2>
+        <input id="lib-search" type="search" placeholder="Search drills…">
+      </div>
+      <div id="focus-chips" class="tp-chips"></div>
+      <div id="lib-cards" class="tp-cards"></div>
+    </section>
+
+    <section class="panel tp-plan">
+      <div class="pool-head">
+        <h2>Session plan</h2>
+        <span id="plan-total" class="muted small"></span>
+      </div>
+      <div id="timeline" class="tp-timeline" aria-hidden="true"></div>
+      <div id="quick-add" class="tp-quick"></div>
+      <ol id="plan-items" class="tp-items"></ol>
+      <div id="equipment" class="tp-equipment muted small"></div>
+    </section>
+  </div>
+
+  <section class="panel tp-history" id="history">
+    <div class="pool-head">
+      <h2>Session history <span id="history-count" class="muted small"></span></h2>
+      <div class="tp-history-filters">
+        <select id="history-team" aria-label="Team">
+          <option value="0">All teams</option>
+          <% settings.teams.names.forEach((n, i) => { if (!n) return; %><option value="<%= i + 1 %>"><%= n %></option><% }) %>
+        </select>
+        <input id="history-search" type="search" placeholder="Search sessions, drills, notes…">
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table class="players-table tp-history-table">
+        <thead><tr><th>Date</th><th>Session</th><th>Team</th><th>Time</th><th>Drills</th><th>Last saved</th><th></th></tr></thead>
+        <tbody id="history-body"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <dialog id="drill-dialog" class="tp-dialog">
+    <form method="dialog" class="tp-dialog-inner">
+      <div id="dlg-diagram" class="tp-dlg-diagram"></div>
+      <div class="tp-dlg-body">
+        <h2 id="dlg-name"></h2>
+        <div id="dlg-tags" class="tp-tags"></div>
+        <p id="dlg-summary"></p>
+        <dl class="tp-facts">
+          <div><dt>Time</dt><dd id="dlg-mins"></dd></div>
+          <div><dt>Players</dt><dd id="dlg-players"></dd></div>
+          <div><dt>Kit</dt><dd id="dlg-kit"></dd></div>
+        </dl>
+        <h3>Coaching points</h3>
+        <ul id="dlg-points"></ul>
+        <div id="dlg-prog-box">
+          <h3>Make it harder</h3>
+          <ul id="dlg-prog"></ul>
+        </div>
+        <div class="actions">
+          <button type="button" id="dlg-add" class="btn primary">Add to plan</button>
+          <button class="btn">Close</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <section id="tp-print" class="tp-print" aria-hidden="true"></section>
+</main>
+<script id="initial-data" type="application/json"><%- JSON.stringify({ openId, teamNames: settings.teams.names, clubName: settings.club.name }) %></script>
+<script src="/js/training.js" type="module"></script>
+<%- include('partials/foot') %>

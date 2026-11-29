@@ -14,6 +14,7 @@ import spondAvailabilityRouter from './routes/spondAvailability.js';
 import playersRouter from './routes/players.js';
 import fixturesRouter from './routes/fixtures.js';
 import setupRouter from './routes/setup.js';
+import trainingRouter from './routes/training.js';
 import { loadSettings } from './data.js';
 import { setupStatus } from './config.js';
 
@@ -85,6 +86,7 @@ app.use('/settings', settingsRouter);
 app.use('/spond-availability', spondAvailabilityRouter);
 app.use('/players', playersRouter);
 app.use('/fixtures', fixturesRouter);
+app.use('/training', trainingRouter);
 
 app.use((err, req, res, next) => {
   console.error(err);

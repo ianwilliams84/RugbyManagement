@@ -130,6 +130,22 @@ export async function saveMatches(matches) {
   await writeJson('matches.json', matches);
 }
 
+// ── Training plans ─────────────────────────────────────────────────────────
+// { plans: [{ id, title, date, start, team, length, goals, updatedAt,
+//             items: [{ id, kind, drillId, title, minutes, notes }] }] }
+// The drills themselves are a built-in library (public/js/drills.js); a plan
+// only stores which drill each block uses and how long it runs.
+export async function loadTraining() {
+  const t = await readJson('training.json', { plans: [] });
+  t.plans = Array.isArray(t.plans) ? t.plans : [];
+  return t;
+}
+
+export async function saveTraining(training) {
+  training.plans.sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  await writeJson('training.json', training);
+}
+
 export async function listPhotoFiles() {
   try {
     const files = await fs.readdir(paths.photosDir);

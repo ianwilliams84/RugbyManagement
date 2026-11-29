@@ -20,8 +20,13 @@ tracking and AI match reports.
 npm install
 ```
 
-Run the site with `runme.exe` / `runme.bat` (installs dependencies on the
-first run and opens the browser), or:
+Run the site with `runme.exe`: a small window of its own that installs
+dependencies on the first run, starts the server hidden inside it, shows the
+server's output, and opens the browser. **Restart** picks up code changes;
+closing the window stops the server. Double-clicking it again while it's
+open brings the window forward. `runme.exe dev` restarts the server on every
+save. Rebuild it with `tools\build-runme.ps1`. `runme.bat` still works for
+anyone who prefers a console, or run:
 
 ```
 npm run dev
@@ -66,6 +71,21 @@ Setup screen with a warning rather than starting an empty squad somewhere else.
 - **Fixtures** — `/fixtures`: enter the season's fixtures by hand. Away games
   show the driving distance from your home postcode. The Team Builder's
   "Use next fixture" button reads from this list.
+- **Training** — `/training`: plan training sessions. A library of drills,
+  each with a small animated diagram, filtered by focus (warm-up, handling,
+  evasion, attack, defence, tackling, breakdown, kicking, set piece, fitness,
+  games, cool-down). Drag drills into the session or click Add, slot in
+  warm-ups, drinks breaks, coach talks, match play and cool-downs, and set
+  each block's minutes. Running start times are shown against the session
+  length, with a kit list. A new session can start from a ready-made 60-minute
+  template (rucks, mauls, scrums, uncontested lineouts, breakdown speed,
+  goal-line defence, beating a rush defence). Print gives a one-sheet session
+  plan. Plans save themselves as you edit (or press Save), and **Session
+  history** lists every saved plan, upcoming and past, with search, a team
+  filter, and Open / Duplicate / Download / Delete. Download saves the session as one self-contained HTML file that works
+  offline (on a phone at the pitch): small moving diagrams that open full size
+  with the drill's details when tapped. Drills and templates live in `public/js/drills.js`; plans are saved to
+  `training.json` in the data folder.
 - **Settings** — `/settings`: club name and colours, team names, season, Spond
   login, report tone, and the player roster (paste names in bulk, tag positions).
 
