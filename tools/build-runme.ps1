@@ -50,8 +50,27 @@ foreach ($d in $pngs) { $w.Write($d) }
 $w.Close()
 
 # 2. Compile the launcher.
+# /target:winexe - a windowed app, not a console, so it opens as its own window
+# (with the server output inside it) and the taskbar shows the rugby ball and
+# title, instead of a separate generic Windows Terminal window.
+# /codepage:65001 - the source is UTF-8.
 $csc = Get-ChildItem "$env:WINDIR\Microsoft.NET\Framework64\v4*\csc.exe", "$env:WINDIR\Microsoft.NET\Framework\v4*\csc.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $csc) { throw 'csc.exe (.NET Framework 4.x) not found.' }
-& $csc.FullName /nologo /target:exe /optimize+ "/win32icon:$ico" "/out:$(Join-Path $root 'runme.exe')" (Join-Path $tools 'runme-launcher.cs')
+$exe  = Join-Path $root 'runme.exe'
+$prev = Join-Path $root 'runme.previous.exe'
+$tmp  = Join-Path $root 'runme.new.exe'
+& $csc.FullName /nologo /target:winexe /optimize+ /codepage:65001 "/win32icon:$ico" "/out:$tmp" `
+    /reference:System.Windows.Forms.dll /reference:System.Drawing.dll (Join-Path $tools 'runme-launcher.cs')
 if ($LASTEXITCODE) { throw "csc failed ($LASTEXITCODE)" }
-Write-Host "Built $(Join-Path $root 'runme.exe')"
+
+# A runme.exe that is running can't be overwritten, but it CAN be renamed - so
+# the old one moves to runme.previous.exe (git-ignored) and the new one takes
+# its place. A running launcher and its server carry on untouched; the next
+# double-click starts the new one.
+if (Test-Path $exe) {
+    if (Test-Path $prev) { Remove-Item $prev -Force -ErrorAction SilentlyContinue }
+    if (Test-Path $prev) { throw 'runme.previous.exe is still running - close that launcher window first' }
+    Rename-Item $exe 'runme.previous.exe'
+}
+Rename-Item $tmp 'runme.exe'
+Write-Host "Built $exe"

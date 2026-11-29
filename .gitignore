@@ -9,3 +9,5 @@ videos/*
 *.log
 .DS_Store
 Thumbs.db
+runme.previous.exe
+runme.new.exe
