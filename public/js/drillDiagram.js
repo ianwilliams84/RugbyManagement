@@ -109,10 +109,14 @@ export function createDiagram(drill, { className = '' } = {}) {
     }
     nodes[a.id] = g;
   }
-  const ball = el('ellipse', { rx: r * 0.52, ry: r * 0.36, fill: '#fff', stroke: '#6b4423', 'stroke-width': line * 0.9 }, svg);
+  // The ball: an outer group moves it, an inner one swells it in the air.
+  const ball = el('g', {}, svg);
+  const ballSize = el('g', {}, ball);
+  el('ellipse', { rx: r * 0.52, ry: r * 0.36, fill: '#fff', stroke: '#6b4423', 'stroke-width': line * 0.9, transform: 'rotate(-25)' }, ballSize);
   const ballOffset = [r * 0.75, -r * 0.6];
 
-  function render(time) {
+  // Where everyone and the ball are at `time` seconds into the loop.
+  function stateAt(time) {
     const t = Math.max(0, Math.min(time, frames[frames.length - 1].t));
     let k = 0;
     while (k < frames.length - 2 && t > frames[k + 1].t) k++;
@@ -124,9 +128,7 @@ export function createDiagram(drill, { className = '' } = {}) {
     for (const a of d.actors) {
       const p0 = f0.p[a.id];
       const p1 = f1.p[a.id] || p0;
-      if (!p0) { nodes[a.id].style.display = 'none'; continue; }
-      pos[a.id] = lerp(p0, p1, e);
-      nodes[a.id].setAttribute('transform', `translate(${pos[a.id][0]} ${pos[a.id][1]})`);
+      pos[a.id] = p0 ? lerp(p0, p1, e) : null;
     }
     const spot = (who) => (typeof who === 'string'
       ? (pos[who] ? [pos[who][0] + ballOffset[0], pos[who][1] + ballOffset[1]] : null)
@@ -140,13 +142,84 @@ export function createDiagram(drill, { className = '' } = {}) {
       bp = a && b ? lerp(a, b, e) : (b || a);
       if (f1.air) scale = 1 + 0.9 * Math.sin(Math.PI * e);
     } else bp = spot(f1.b || f0.b);
-    if (!bp) { ball.style.display = 'none'; return; }
-    ball.style.display = '';
-    ball.setAttribute('transform', `translate(${bp[0]} ${bp[1]}) scale(${scale}) rotate(-25)`);
+    return { pos, ball: bp, scale };
+  }
+
+  function render(time) {
+    const s = stateAt(time);
+    for (const a of d.actors) {
+      const p = s.pos[a.id];
+      nodes[a.id].style.display = p ? '' : 'none';
+      if (p) nodes[a.id].setAttribute('transform', `translate(${p[0]} ${p[1]})`);
+    }
+    ball.style.display = s.ball ? '' : 'none';
+    if (!s.ball) return;
+    ball.setAttribute('transform', `translate(${s.ball[0]} ${s.ball[1]})`);
+    ballSize.setAttribute('transform', `scale(${s.scale})`);
   }
 
   render(0);
-  return { svg, duration, render };
+  return { svg, duration, render, stateAt, nodes, ball, ballSize, times: frames.map(f => f.t) };
+}
+
+// ── Diagrams that move without JavaScript ──────────────────────────────────
+// For downloaded plans: the movement is written into the SVG itself as SMIL
+// <animate> elements, so it plays wherever the file is opened, including an
+// iPhone's Quick Look preview (Mail, Files, WhatsApp), which runs no scripts.
+// The still image under the animation is the first frame, trails included.
+const round = (n) => Math.round(n * 100) / 100;
+
+export function bakeAnimation(diag) {
+  const { duration: exact, stateAt, nodes, ball, ballSize, times } = diag;
+  // Everything rounded to 1/100 s, so 5.4 + 0.4 can't give two end points.
+  const duration = round(exact);
+  const at = new Set(times.map(round));
+  for (let i = 0; i * 0.1 < duration; i++) at.add(round(i * 0.1));
+  at.add(duration);
+  const ts = [...at].filter(t => t >= 0 && t <= duration).sort((a, b) => a - b);
+  const keyTimes = ts.map(t => (t / duration).toFixed(4).replace(/0+$/, '').replace(/\.$/, '')).join(';');
+  // keyTimes must climb strictly; rounding can make two the same.
+  const kt = keyTimes.split(';');
+  if (new Set(kt).size !== kt.length) return diag;
+  const states = ts.map(t => stateAt(t));
+  const dur = `${duration}s`;
+  const add = (parent, name, attrs) => el(name, { dur, repeatCount: 'indefinite', keyTimes, ...attrs }, parent);
+
+  const track = (target, pick, sizeOf) => {
+    let last = null;
+    const shown = [];
+    const vals = states.map(s => {
+      const v = pick(s);
+      shown.push(v ? 'visible' : 'hidden');
+      if (v) last = v;
+      return v || last;
+    });
+    const first = vals.find(Boolean);
+    if (!first) return;
+    const filled = vals.map(v => v || first);
+    if (filled.some(v => v.join() !== filled[0].join())) {
+      add(target, 'animateTransform', { attributeName: 'transform', type: sizeOf ? 'scale' : 'translate', values: filled.map(v => v.map(round).join(' ')).join(';') });
+    }
+    if (shown.some(v => v !== shown[0])) {
+      add(target, 'animate', { attributeName: 'visibility', calcMode: 'discrete', values: shown.join(';') });
+    }
+    target.style.display = '';
+    target.setAttribute('visibility', shown[0]);
+  };
+  for (const [id, node] of Object.entries(nodes)) track(node, s => s.pos[id], false);
+  track(ball, s => s.ball, false);
+  track(ballSize, s => (s.ball ? [s.scale, s.scale] : null), true);
+  return diag;
+}
+
+// A few still moments from a drill (for print and PDF), each as its own
+// diagram: the first frame and up to three more, spread through the run.
+export function keyMoments(drill, count = 4) {
+  const probe = createDiagram(drill);
+  let ts = [...new Set(probe.times)];
+  if (ts.length > 2) ts = ts.slice(0, -1);   // the last frame is usually the jog back
+  if (ts.length <= count) return ts;
+  return Array.from({ length: count }, (_, i) => ts[Math.round((i * (ts.length - 1)) / (count - 1))]);
 }
 
 // ── The shared animation loop ──────────────────────────────────────────────

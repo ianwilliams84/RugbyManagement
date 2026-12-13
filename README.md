@@ -82,9 +82,24 @@ Setup screen with a warning rather than starting an empty squad somewhere else.
   goal-line defence, beating a rush defence). Print gives a one-sheet session
   plan. Plans save themselves as you edit (or press Save), and **Session
   history** lists every saved plan, upcoming and past, with search, a team
-  filter, and Open / Duplicate / Download / Delete. Download saves the session as one self-contained HTML file that works
-  offline (on a phone at the pitch): small moving diagrams that open full size
-  with the drill's details when tapped. Drills and templates live in `public/js/drills.js`; plans are saved to
+  filter, and Open / Duplicate / HTML / PDF / Delete. The **HTML** and **PDF**
+  download buttons are also in the top toolbar and at the top right of the
+  Session plan.
+  - **HTML** saves the session as one self-contained web page that works
+    offline on iPhone, Android and Windows. It needs no JavaScript (an
+    iPhone's Quick Look preview from Mail, Files or WhatsApp runs none), so
+    the diagrams move by SVG animation built into the file. Tapping a diagram
+    jumps to that drill's card with its coaching points.
+  - **PDF** is A4: the session overview, then one page per drill with a large
+    diagram, a numbered step-by-step strip and the coaching points. The
+    diagrams move in Adobe Acrobat / Adobe Reader (allow JavaScript if it
+    asks; click a diagram to pause or play). Other viewers, phones included,
+    show the still diagram and step strip. The server prints the PDF with the
+    Chrome or Edge already on the PC (set `PDF_BROWSER` in the env file to use
+    another Chromium browser) and adds the animation with `pdf-lib`. Making
+    one takes about half a minute.
+
+  Drills and templates live in `public/js/drills.js`; plans are saved to
   `training.json` in the data folder.
 - **Settings** — `/settings`: club name and colours, team names, season, Spond
   login, report tone, and the player roster (paste names in bulk, tag positions).

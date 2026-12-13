@@ -16,7 +16,10 @@
       <button type="button" id="new-plan" class="btn">+ New session</button>
       <button type="button" id="dup-plan" class="btn">Duplicate</button>
       <button type="button" id="print-plan" class="btn">Print</button>
-      <button type="button" id="download-plan" class="btn" title="Save the session as a web page that works offline, with moving diagrams">Download</button>
+      <span class="tp-dl-group" role="group" aria-label="Download">
+        <button type="button" class="btn dl-btn" data-format="html" title="Download as a web page: works offline on any phone or computer, with moving diagrams"><%- include('partials/file-icon', { format: 'html' }) %> HTML</button>
+        <button type="button" class="btn dl-btn" data-format="pdf" title="Download as a PDF to print or send: still diagrams with a step-by-step strip for each drill"><%- include('partials/file-icon', { format: 'pdf' }) %> PDF</button>
+      </span>
       <button type="button" id="del-plan" class="btn danger">Delete</button>
       <span id="save-status" class="muted small"></span>
     </div>
@@ -48,7 +51,13 @@
     <section class="panel tp-plan">
       <div class="pool-head">
         <h2>Session plan</h2>
-        <span id="plan-total" class="muted small"></span>
+        <div class="tp-plan-tools">
+          <span id="plan-total" class="muted small"></span>
+          <span class="tp-dl-group" role="group" aria-label="Download">
+            <button type="button" class="btn small dl-btn" data-format="html" title="Download as a web page with moving diagrams"><%- include('partials/file-icon', { format: 'html' }) %> HTML</button>
+            <button type="button" class="btn small dl-btn" data-format="pdf" title="Download as a PDF"><%- include('partials/file-icon', { format: 'pdf' }) %> PDF</button>
+          </span>
+        </div>
       </div>
       <div id="timeline" class="tp-timeline" aria-hidden="true"></div>
       <div id="quick-add" class="tp-quick"></div>

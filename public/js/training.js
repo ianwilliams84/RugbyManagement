@@ -1,6 +1,6 @@
 import { DRILLS, FOCUSES, BLOCK_KINDS, SESSION_TEMPLATES, drillById, focusColour } from './drills.js';
 import { createDiagram, animate, freezeAll, restart } from './drillDiagram.js';
-import { exportPlanHtml } from './planExport.js';
+import { exportPlanHtml, exportPlanPdf } from './planExport.js';
 
 const init = JSON.parse(document.getElementById('initial-data').textContent);
 const $ = (id) => document.getElementById(id);
@@ -499,8 +499,9 @@ function buildPrint() {
 }
 $('print-plan').addEventListener('click', () => window.print());
 
-// ── Download as a standalone HTML page ─────────────────────────────────────
-async function downloadPlan(p, btn) {
+// ── Download as HTML or PDF ────────────────────────────────────────────────
+// Both are built in planExport.js; the PDF is printed by the server.
+async function downloadPlan(p, btn, format = 'html') {
   const rows = timings(p);
   const total = rows.length ? rows[rows.length - 1].to : 0;
   const team = Number(p.team) ? init.teamNames[p.team - 1] : '';
@@ -526,12 +527,23 @@ async function downloadPlan(p, btn) {
     focusColours: Object.fromEntries(FOCUSES.map(f => [f.id, f.colour])),
   };
   const safe = `${p.date || ''} ${title}`.trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').slice(0, 80);
-  if (btn) btn.disabled = true;
-  try { await exportPlanHtml(data, `${safe || 'Training session'}.html`); }
-  catch (e) { $('save-status').textContent = `Couldn't build the download: ${e.message}`; }
-  finally { if (btn) btn.disabled = false; }
+  const name = `${safe || 'Training session'}.${format}`;
+  if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+  try {
+    if (format === 'pdf') {
+      $('save-status').textContent = 'Making the PDF with moving diagrams: about half a minute…';
+      await exportPlanPdf(data, name);
+      $('save-status').textContent = 'PDF downloaded.';
+    }
+    else await exportPlanHtml(data, name);
+  } catch (e) { $('save-status').textContent = `Couldn't build the ${format.toUpperCase()}: ${e.message}`; }
+  finally { if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); } }
 }
-$('download-plan').addEventListener('click', () => downloadPlan(plan, $('download-plan')));
+for (const b of document.querySelectorAll('.tp-session .dl-btn, .tp-plan .dl-btn')) {
+  b.addEventListener('click', () => downloadPlan(plan, b, b.dataset.format));
+}
+// The same little file icons as the buttons in the page, for the history rows.
+const fileIcon = (format) => document.querySelector(`.dl-btn[data-format="${format}"] .file-icon`)?.outerHTML || '';
 
 // ── Session history ────────────────────────────────────────────────────────
 // Every saved plan: upcoming soonest first, then past most recent first, with
@@ -564,7 +576,8 @@ function historyRow(p) {
     <td class="row-actions nowrap">
       <button type="button" class="btn small th-open">Open</button>
       <button type="button" class="btn small th-dup">Duplicate</button>
-      <button type="button" class="btn small th-dl">Download</button>
+      <button type="button" class="btn small dl-btn th-dl" data-format="html" title="Download as a web page with moving diagrams">${fileIcon('html')} HTML</button>
+      <button type="button" class="btn small dl-btn th-dl" data-format="pdf" title="Download as a PDF">${fileIcon('pdf')} PDF</button>
       <button type="button" class="btn small danger th-del" aria-label="Delete">×</button>
     </td>
   </tr>`;
@@ -601,7 +614,10 @@ $('history-body').addEventListener('click', (e) => {
     e.preventDefault();
     if (p.id !== plan.id) switchTo(p); else window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (e.target.closest('.th-dup')) duplicatePlan(live);
-  else if (e.target.closest('.th-dl')) downloadPlan(live, e.target.closest('.th-dl'));
+  else if (e.target.closest('.th-dl')) {
+    const b = e.target.closest('.th-dl');
+    downloadPlan(live, b, b.dataset.format);
+  }
   else if (e.target.closest('.th-del')) deletePlan(p);
 });
 $('history-search').addEventListener('input', renderHistory);

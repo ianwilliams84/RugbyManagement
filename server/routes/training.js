@@ -1,6 +1,8 @@
 import express from 'express';
 import { loadSettings, loadTraining, saveTraining, newId } from '../data.js';
 import { BLOCK_KINDS } from '../../public/js/drills.js';
+import { htmlToPdf } from '../pdf.js';
+import { animatePdf } from '../pdfAnimate.js';
 
 const router = express.Router();
 
@@ -78,6 +80,38 @@ router.post('/delete', async (req, res, next) => {
     await saveTraining(data);
     res.json({ ok: true });
   } catch (e) { next(e); }
+});
+
+// The PDF download: the browser sends the finished page and the drill
+// animations frame by frame; we print both and lay the frames over the
+// diagrams so they move in Adobe Reader (see server/pdfAnimate.js).
+router.post('/pdf', express.text({ type: ['application/x-training-pdf', 'text/html'], limit: '60mb' }), async (req, res) => {
+  try {
+    let body = { html: typeof req.body === 'string' ? req.body : '' };
+    if (req.is('application/x-training-pdf')) {
+      try { body = JSON.parse(req.body); } catch { return res.status(400).json({ ok: false, error: 'Bad request' }); }
+    }
+    const html = String(body.html || '');
+    if (!html.startsWith('<!DOCTYPE html>')) return res.status(400).json({ ok: false, error: 'No page to print' });
+    const anims = Array.isArray(body.anims) ? body.anims.slice(0, 60) : [];
+    const wantFrames = anims.length && String(body.frames || '').startsWith('<!DOCTYPE html>');
+    const [pdf, frames] = await Promise.all([htmlToPdf(html), wantFrames ? htmlToPdf(body.frames).catch(e => { console.error('PDF animation frames failed:', e); return null; }) : null]);
+    let out = pdf;
+    if (frames) {
+      const f = body.frame || {};
+      const frame = { width: Number(f.width) || 190, height: Number(f.height) || 72, margin: Number(f.margin) || 10 };
+      const clean = anims.map(a => ({ id: String(a.id || ''), frames: Math.max(0, Math.min(200, Number(a.frames) || 0)), ms: Number(a.ms) || 125 }));
+      try {
+        const animated = await animatePdf(pdf, frames, clean, frame);
+        if (animated) out = Buffer.from(animated);
+        else console.warn('PDF left still: install pdf-lib (npm install) to animate the diagrams.');
+      } catch (e) { console.error('PDF animation failed, sending it still:', e); }
+    }
+    res.set('Content-Type', 'application/pdf').send(out);
+  } catch (e) {
+    console.error('training/pdf failed:', e);
+    res.status(500).json({ ok: false, error: e.message });
+  }
 });
 
 export default router;

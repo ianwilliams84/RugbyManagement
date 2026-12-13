@@ -1,6 +1,6 @@
 {
   "name": "rugby-management",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Squad, team selection and match-day tools for rugby clubs",
   "type": "module",
   "main": "server/index.js",
@@ -12,6 +12,7 @@
     "@anthropic-ai/sdk": "^1.6.0",
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
-    "express": "^4.21.0"
+    "express": "^4.21.0",
+    "pdf-lib": "^1.17.1"
   }
 }

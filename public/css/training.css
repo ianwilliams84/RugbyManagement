@@ -150,3 +150,16 @@
 .th-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; background: var(--club-green); color: #fff; border-radius: 4px; padding: 1px 5px; }
 .th-goals { max-width: 320px; }
 .th-drills { max-width: 300px; }
+
+/* HTML / PDF download buttons, each with a little file icon. */
+.tp-dl-group { display: inline-flex; gap: 6px; }
+.dl-btn { display: inline-flex; align-items: center; gap: 6px; }
+.dl-btn .file-icon { flex: none; display: block; }
+.btn.small.dl-btn .file-icon { width: 15px; height: 18px; }
+.dl-btn.is-busy { opacity: 0.6; cursor: progress; }
+.tp-plan-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* History row buttons: all the same height, centred on one line. */
+.tp-history-table .row-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding-top: 0; padding-bottom: 0; vertical-align: middle; line-height: 1; }
+.tp-history-table .row-actions .btn .file-icon { width: 13px; height: 15px; }
+.tp-history-table .row-actions .th-del { width: 30px; padding: 0; }
